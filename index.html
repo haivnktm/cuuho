@@ -1,244 +1,283 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="vi">
 <head>
-<meta charset="UTF-8">
-<title>Hệ thống cứu hộ khẩn cấp</title>
-<meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Cứu hộ khẩn cấp — Realtime (Firebase)</title>
 
-<style>
-    body {
-        background: #f2f4f7;
-        font-family: Arial;
-        margin: 0;
-        padding: 20px;
-    }
-    .card {
-        background: white;
-        padding: 16px;
-        border-radius: 12px;
-        box-shadow: 0 4px 10px rgba(0,0,0,0.1);
-        margin-bottom: 20px;
-    }
-    .title {
-        font-size: 22px;
-        font-weight: bold;
-        margin-bottom: 12px;
-    }
-    button {
-        padding: 10px 14px;
-        border-radius: 10px;
-        border: none;
-        cursor: pointer;
-        margin: 4px 0;
-    }
-    .btn-main {
-        background: #ff4b4b;
-        color: white;
-        width: 100%;
-    }
-    .btn-get {
-        background: #0080ff;
-        color: white;
-        width: 100%;
-    }
-    .btn-map { background: #eaf3ff; width: 32%; }
-    .btn-nav { background: #fff3da; width: 32%; }
-    .btn-del { background: #ffe4e4; width: 32%; }
-    input, textarea {
-        width: 100%;
-        padding: 10px;
-        border-radius: 8px;
-        border: 1px solid #ccc;
-        margin: 6px 0;
-    }
-    .item {
-        padding: 12px;
-        border-radius: 10px;
-        background: #fafafa;
-        margin-bottom: 12px;
-    }
+  <style>
+    :root{--accent:#ef4444;--muted:#6b7280}
+    *{box-sizing:border-box}
+    body{font-family:Inter,system-ui,Arial;margin:0;background:#f5f7fb;color:#0f172a;padding:18px}
+    .wrap{max-width:1100px;margin:0 auto;display:flex;gap:16px;flex-wrap:wrap}
+    .panel{background:#fff;border-radius:12px;padding:16px;box-shadow:0 8px 24px rgba(2,6,23,0.06)}
+    .left{flex:0 0 380px}
+    .right{flex:1;min-height:420px}
+    h1{margin:0 0 6px 0;font-size:20px}
+    p.lead{margin:0;color:var(--muted);font-size:13px}
+    button{cursor:pointer;border:none;border-radius:10px;padding:10px 12px}
+    .btn-primary{background:var(--accent);color:#fff;width:100%}
+    .btn-geo{background:#0ea5ff;color:#fff;width:100%}
+    input,textarea{width:100%;padding:10px;border-radius:8px;border:1px solid #e6e9ef;margin-top:8px}
+    textarea{min-height:88px;resize:vertical}
+    #list{margin-top:12px;max-height:56vh;overflow:auto}
+    .req{background:#fbfdff;padding:10px;border-radius:10px;margin-bottom:10px;box-shadow:0 6px 12px rgba(2,6,23,0.03)}
+    .meta{font-size:12px;color:var(--muted);margin-top:6px}
+    .actions{display:flex;gap:8px;margin-top:8px}
+    .actions .btn{flex:1;padding:8px 6px}
+    .btn-view{background:#eef7ff}
+    .btn-nav{background:#fff7e6}
+    .btn-del{background:#fff0f0}
+    footer{margin-top:12px;color:var(--muted);font-size:13px;text-align:center}
 
-    /* ===== MODAL ===== */
-    .modal-bg {
-        position: fixed;
-        inset: 0;
-        background: rgba(0,0,0,0.45);
-        display: none;
-        align-items: center;
-        justify-content: center;
-        z-index: 99;
-    }
-    .modal {
-        background: white;
-        padding: 20px;
-        border-radius: 12px;
-        width: 85%;
-        max-width: 350px;
-        text-align: center;
-        box-shadow: 0 4px 12px rgba(0,0,0,0.2);
-        animation: pop 0.2s ease;
-    }
-    @keyframes pop {
-        from { transform: scale(0.8); opacity: 0; }
-        to { transform: scale(1); opacity: 1; }
-    }
-    .modal button {
-        width: 48%;
-        margin-top: 12px;
-    }
-</style>
-
+    /* modal */
+    .modal-bg{position:fixed;inset:0;background:rgba(0,0,0,0.45);display:none;align-items:center;justify-content:center;z-index:200}
+    .modal{background:#fff;padding:18px;border-radius:12px;min-width:280px;max-width:420px;text-align:center}
+    .modal .buttons{display:flex;gap:10px;margin-top:12px}
+    @media (max-width:880px){ .wrap{padding:0 8px} .left{flex-basis:100%} .right{flex-basis:100%} }
+  </style>
 </head>
 <body>
 
-<!-- FORM GỬI YÊU CẦU -->
-<div class="card">
-    <div class="title">🚨 Gửi yêu cầu cứu hộ</div>
+  <div style="max-width:1100px;margin:0 auto 14px;">
+    <h1>🚨 HỆ THỐNG CỨU HỘ KHẨN CẤP (Realtime)</h1>
+    <p class="lead">Gửi vị trí + mô tả — các tình nguyện viên khác sẽ thấy yêu cầu ngay.</p>
+  </div>
 
-    <button class="btn-get" onclick="getLocation()">📍 Lấy vị trí hiện tại</button>
-    <div id="pos" style="margin: 6px 0; color: green; font-size:14px;"></div>
+  <div class="wrap">
+    <div class="panel left">
+      <button class="btn-geo" id="btn-get">📍 Lấy vị trí hiện tại</button>
+      <div id="pos" style="margin-top:8px;color:green;font-size:14px">Chưa có vị trí</div>
 
-    <input id="name" placeholder="Tên người báo (tùy chọn)">
-    <textarea id="msg" rows="3" placeholder="Mô tả tình huống cần hỗ trợ..."></textarea>
+      <input id="name" placeholder="Tên người báo (tùy chọn)" />
+      <textarea id="message" placeholder="Mô tả: ví dụ 'tai nạn, cần xe cứu thương'..."></textarea>
 
-    <button class="btn-main" onclick="addRequest()">🚑 Gửi yêu cầu</button>
+      <button class="btn-primary" id="btn-send" style="margin-top:10px">🚑 Gửi yêu cầu cứu hộ</button>
 
-    
-</div>
-
-<!-- DANH SÁCH YÊU CẦU -->
-<div class="card">
-    <div class="title">📌 Danh sách yêu cầu</div>
-    <div id="list"></div>
-</div>
-
-<!-- MODAL XOÁ -->
-<div id="modal-bg" class="modal-bg">
-    <div class="modal">
-        <div style="font-size:18px; font-weight:bold;">Xác nhận xoá</div>
-        <p>Bạn đã hỗ trợ trường hợp này?<br>Xác nhận để xoá.</p>
-
-        <button id="modal-ok" style="background:#ff4b4b;color:white;">Xác nhận</button>
-        <button onclick="closeModal()" style="background:#ddd;">Huỷ</button>
+      <div style="margin-top:12px;font-size:13px;color:var(--muted)">
+        LƯU Ý: Phiên bản demo dùng Firebase Realtime Database. Bạn cần dán firebaseConfig vào file để chạy.
+      </div>
     </div>
-</div>
 
-<script>
-let lat = null, lng = null;
-let deleteId = null;
+    <div class="panel right">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <strong>📌 Danh sách yêu cầu (realtime)</strong>
+        <div style="font-size:13px;color:var(--muted)">Tự động cập nhật</div>
+      </div>
 
-// ====== DATA ======
-let requests = JSON.parse(localStorage.getItem("requests") || "[]");
+      <div id="list"></div>
+    </div>
+  </div>
 
-function save() {
-    localStorage.setItem("requests", JSON.stringify(requests));
-}
+  <footer>Muốn deploy: mình có hướng dẫn bên dưới.</footer>
 
-// ====== LẤY VỊ TRÍ ======
-function getLocation() {
-    navigator.geolocation.getCurrentPosition(
-        pos => {
-            lat = pos.coords.latitude;
-            lng = pos.coords.longitude;
-            document.getElementById("pos").innerHTML =
-                "Vị trí: " + lat.toFixed(6) + ", " + lng.toFixed(6);
-        },
-        err => alert("Không lấy được vị trí!")
-    );
-}
+  <!-- Modal xác nhận (hỗ trợ -> xóa) -->
+  <div id="modal" class="modal-bg">
+    <div class="modal">
+      <div style="font-weight:700;font-size:16px">Bạn đã hỗ trợ trường hợp này?</div>
+      <p style="margin:8px 0 0;color:var(--muted)">Xác nhận để xóa yêu cầu khỏi hệ thống.</p>
+      <div class="buttons">
+        <button id="modal-confirm" style="background:#ff4b4b;color:#fff;padding:10px 12px;border-radius:8px">Xác nhận</button>
+        <button id="modal-cancel" style="background:#eee;padding:10px 12px;border-radius:8px">Huỷ</button>
+      </div>
+    </div>
+  </div>
 
-// ====== THÊM YÊU CẦU ======
-function addRequest() {
-    if (!lat || !lng) return alert("Bạn chưa lấy vị trí!");
-    const msg = document.getElementById("msg").value.trim();
-    if (!msg) return alert("Hãy nhập mô tả!");
+  <!-- Firebase (compatitive APIs for simplicity) -->
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
 
-    const req = {
-        id: Date.now(),
-        name: document.getElementById("name").value.trim(),
-        msg,
-        lat,
-        lng,
-        time: new Date().toLocaleString()
-    };
-
-    requests.push(req);
-    save();
-    render();
-
-    document.getElementById("msg").value = "";
-}
-
-// ====== XEM MAP ======
-function viewOnMap(id) {
-    const r = requests.find(x => x.id === id);
-    window.open(`https://maps.google.com/?q=${r.lat},${r.lng}`, "_blank");
-}
-
-// ====== CHỈ ĐƯỜNG ======
-function goTo(id) {
-    const r = requests.find(x => x.id === id);
-    window.open(
-        `https://www.google.com/maps/dir/?api=1&destination=${r.lat},${r.lng}`,
-        "_blank"
-    );
-}
-
-// ===== MODAL XÓA =====
-function removeRequest(id) {
-    deleteId = id;
-    document.getElementById("modal-bg").style.display = "flex";
-}
-
-function closeModal() {
-    deleteId = null;
-    document.getElementById("modal-bg").style.display = "none";
-}
-
-document.getElementById("modal-ok").onclick = () => {
-    requests = requests.filter(x => x.id !== deleteId);
-    save();
-    render();
-    closeModal();
+  <script>
+  /************** YOUR FIREBASE CONFIG - REPLACE THIS **************
+   * Tạo project Firebase -> Project settings -> SDK config -> copy config
+   * Dán vào đây (giữ nguyên cấu trúc).
+   ***************************************************************/
+  const firebaseConfig = {
+  apiKey: "AIzaSyCRk8GfHIpU2m6jYkaSxkeUR3ftNUPBubQ",
+  authDomain: "cuuho-73b0b.firebaseapp.com",
+  projectId: "cuuho-73b0b",
+  storageBucket: "cuuho-73b0b.firebasestorage.app",
+  messagingSenderId: "1052723288860",
+  appId: "1:1052723288860:web:3776bdf367eb645a38f8d9",
+  measurementId: "G-LWKCL4VRCY"
 };
+  /*****************************************************************/
 
-// ===== XÓA TẤT CẢ =====
-function clearData() {
-    if (confirm("Xoá toàn bộ dữ liệu?")) {
-        requests = [];
-        save();
-        render();
+  // Init Firebase
+  firebase.initializeApp(firebaseConfig);
+  const db = firebase.database();
+
+  // Elements
+  const btnGet = document.getElementById('btn-get');
+  const posEl = document.getElementById('pos');
+  const btnSend = document.getElementById('btn-send');
+  const nameEl = document.getElementById('name');
+  const msgEl = document.getElementById('message');
+  const listEl = document.getElementById('list');
+
+  let myPos = null;
+  let pendingDeleteKey = null;
+
+  // Get location
+  btnGet.addEventListener('click', () => {
+    if (!navigator.geolocation) return alert('Trình duyệt không hỗ trợ Geolocation');
+    btnGet.disabled = true; btnGet.textContent = 'Đang lấy vị trí...';
+    navigator.geolocation.getCurrentPosition(p => {
+      myPos = { lat: p.coords.latitude, lng: p.coords.longitude };
+      posEl.textContent = myPos.lat.toFixed(6) + ', ' + myPos.lng.toFixed(6);
+      btnGet.disabled = false; btnGet.textContent = '📍 Lấy vị trí hiện tại';
+    }, err => {
+      alert('Không lấy được vị trí: ' + (err.message||err.code));
+      btnGet.disabled = false; btnGet.textContent = '📍 Lấy vị trí hiện tại';
+    }, { enableHighAccuracy:true, timeout:10000 });
+  });
+
+  // Send new request -> push to Firebase
+  btnSend.addEventListener('click', () => {
+    const message = msgEl.value.trim();
+    if (!message) return alert('Nhập mô tả!');
+    if (!myPos) {
+      // try to get on the fly
+      if (!navigator.geolocation) return alert('Trình duyệt không hỗ trợ Geolocation');
+      btnSend.disabled = true; btnSend.textContent = 'Đang lấy vị trí...';
+      navigator.geolocation.getCurrentPosition(p => {
+        myPos = { lat: p.coords.latitude, lng: p.coords.longitude };
+        posEl.textContent = myPos.lat.toFixed(6) + ', ' + myPos.lng.toFixed(6);
+        btnSend.disabled = false; btnSend.textContent = '🚑 Gửi yêu cầu cứu hộ';
+        pushRequest(message);
+      }, err => {
+        alert('Không lấy được vị trí: ' + (err.message||err.code));
+        btnSend.disabled = false; btnSend.textContent = '🚑 Gửi yêu cầu cứu hộ';
+      }, { enableHighAccuracy:true, timeout:10000 });
+    } else {
+      pushRequest(message);
     }
-}
+  });
 
-// ===== RENDER =====
-function render() {
-    let html = "";
-    requests.forEach(r => {
-        html += `
-        <div class="item">
-            <b>${r.name || "Người báo không tên"}</b><br>
-            <div>${r.msg}</div>
-
-            <div style="font-size:13px;color:#666;margin-top:4px;">
-                ⏱ ${r.time}<br>
-                📍 ${r.lat.toFixed(6)}, ${r.lng.toFixed(6)}
-            </div>
-
-            <div class="actions" style="margin-top:8px;display:flex;justify-content:space-between;">
-                <button class="btn-map" onclick="viewOnMap(${r.id})">🔎 Xem</button>
-                <button class="btn-nav" onclick="goTo(${r.id})">🧭 Chỉ đường</button>
-                <button class="btn-del" onclick="removeRequest(${r.id})">🗑</button>
-            </div>
-        </div>`;
+  function pushRequest(message) {
+    const name = nameEl.value.trim() || 'Người báo';
+    const payload = {
+      name,
+      message,
+      lat: myPos.lat,
+      lng: myPos.lng,
+      createdAt: Date.now()
+    };
+    // push to /requests
+    const newRef = db.ref('requests').push();
+    newRef.set(payload, err => {
+      if (err) return alert('Gửi không thành công: ' + err.message);
+      msgEl.value = '';
+      nameEl.value = '';
+      // keep myPos displayed
     });
+  }
 
-    document.getElementById("list").innerHTML = html;
-}
+  // Real-time listener: add -> render item; removed -> remove
+  const requestsRef = db.ref('requests');
 
-// KHỞI TẠO
-render();
-</script>
+  // On new request
+  requestsRef.on('child_added', snapshot => {
+    const key = snapshot.key;
+    const data = snapshot.val();
+    renderAdd(key, data);
+  });
 
+  // On removed
+  requestsRef.on('child_removed', snapshot => {
+    const key = snapshot.key;
+    const node = document.getElementById('req-'+key);
+    if (node) node.remove();
+  });
+
+  // Render helpers
+  function renderAdd(key, data) {
+    // create node
+    const div = document.createElement('div');
+    div.className = 'req';
+    div.id = 'req-' + key;
+    div.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <div style="font-weight:700">${escapeHtml(data.name||'Người báo')}</div>
+        <div style="font-size:12px;color:var(--muted)">${new Date(data.createdAt).toLocaleString()}</div>
+      </div>
+      <div style="margin-top:6px">${escapeHtml(data.message)}</div>
+      <div class="meta">📍 ${Number(data.lat).toFixed(6)}, ${Number(data.lng).toFixed(6)}</div>
+      <div class="actions">
+        <button class="btn btn-view" onclick="viewOnMap('${key}')">🔎 Xem</button>
+        <button class="btn btn-nav" onclick="goDirections('${key}')">🧭 Chỉ đường</button>
+        <button class="btn btn-del" onclick="askDelete('${key}')">🗑</button>
+      </div>
+    `;
+    // prepend newest on top
+    listEl.insertBefore(div, listEl.firstChild);
+  }
+
+  function escapeHtml(s){ return String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":"&#39;"}[c])); }
+
+  // open maps to view location
+  function viewOnMap(key) {
+    requestsRef.child(key).once('value').then(snap => {
+      const d = snap.val();
+      if (!d) return alert('Không tìm thấy yêu cầu');
+      const q = encodeURIComponent(d.lat + ',' + d.lng);
+      window.open('https://maps.google.com/?q=' + q, '_blank');
+    });
+  }
+
+  // volunteer wants to navigate: get their location then open Google Directions
+  async function goDirections(key) {
+    try {
+      const pos = await getPosition();
+      const snap = await requestsRef.child(key).once('value');
+      const d = snap.val();
+      if (!d) return alert('Không tìm thấy yêu cầu');
+      const origin = pos.coords.latitude + ',' + pos.coords.longitude;
+      const dest = d.lat + ',' + d.lng;
+      // optionally draw route (we just open Google Maps for turn-by-turn)
+      const url = `https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(origin)}&destination=${encodeURIComponent(dest)}&travelmode=driving`;
+      window.open(url, '_blank');
+    } catch (err) {
+      alert('Không lấy được vị trí của bạn: ' + (err.message || err.code));
+    }
+  }
+
+  function getPosition(options={enableHighAccuracy:true,timeout:10000}) {
+    return new Promise((resolve,reject) => navigator.geolocation.getCurrentPosition(resolve,reject,options));
+  }
+
+  // Delete flow: show modal then remove from DB
+  window.askDelete = function(key) {
+    pendingDeleteKey = key;
+    document.getElementById('modal').style.display = 'flex';
+  };
+
+  document.getElementById('modal-cancel').addEventListener('click', () => {
+    pendingDeleteKey = null;
+    document.getElementById('modal').style.display = 'none';
+  });
+
+  document.getElementById('modal-confirm').addEventListener('click', () => {
+    if (!pendingDeleteKey) return;
+    requestsRef.child(pendingDeleteKey).remove().then(() => {
+      pendingDeleteKey = null;
+      document.getElementById('modal').style.display = 'none';
+    }).catch(err => alert('Xóa không thành công: ' + err.message));
+  });
+
+  // load initial items (optional: if no child_added fired for existing -> use once to ensure)
+  requestsRef.once('value', snap => {
+    // if empty, show placeholder
+    if (!snap.exists()) {
+      listEl.innerHTML = '<div style="color:var(--muted);padding:12px">Chưa có yêu cầu nào.</div>';
+    }
+  });
+
+  // Helper to show basic placeholder when no children
+  requestsRef.on('value', snap => {
+    if (!snap.exists()) listEl.innerHTML = '<div style="color:var(--muted);padding:12px">Chưa có yêu cầu nào.</div>';
+  });
+
+  </script>
 </body>
 </html>
