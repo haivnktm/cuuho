@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<title>Hệ thống cứu hộ khẩn cấp</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<style>
+    body {
+        background: #f2f4f7;
+        font-family: Arial;
+        margin: 0;
+        padding: 20px;
+    }
+    .card {
+        background: white;
+        padding: 16px;
+        border-radius: 12px;
+        box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+        margin-bottom: 20px;
+    }
+    .title {
+        font-size: 22px;
+        font-weight: bold;
+        margin-bottom: 12px;
+    }
+    button {
+        padding: 10px 14px;
+        border-radius: 10px;
+        border: none;
+        cursor: pointer;
+        margin: 4px 0;
+    }
+    .btn-main {
+        background: #ff4b4b;
+        color: white;
+        width: 100%;
+    }
+    .btn-get {
+        background: #0080ff;
+        color: white;
+        width: 100%;
+    }
+    .btn-map { background: #eaf3ff; width: 32%; }
+    .btn-nav { background: #fff3da; width: 32%; }
+    .btn-del { background: #ffe4e4; width: 32%; }
+    input, textarea {
+        width: 100%;
+        padding: 10px;
+        border-radius: 8px;
+        border: 1px solid #ccc;
+        margin: 6px 0;
+    }
+    .item {
+        padding: 12px;
+        border-radius: 10px;
+        background: #fafafa;
+        margin-bottom: 12px;
+    }
+
+    /* ===== MODAL ===== */
+    .modal-bg {
+        position: fixed;
+        inset: 0;
+        background: rgba(0,0,0,0.45);
+        display: none;
+        align-items: center;
+        justify-content: center;
+        z-index: 99;
+    }
+    .modal {
+        background: white;
+        padding: 20px;
+        border-radius: 12px;
+        width: 85%;
+        max-width: 350px;
+        text-align: center;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+        animation: pop 0.2s ease;
+    }
+    @keyframes pop {
+        from { transform: scale(0.8); opacity: 0; }
+        to { transform: scale(1); opacity: 1; }
+    }
+    .modal button {
+        width: 48%;
+        margin-top: 12px;
+    }
+</style>
+
+</head>
+<body>
+
+<!-- FORM GỬI YÊU CẦU -->
+<div class="card">
+    <div class="title">🚨 Gửi yêu cầu cứu hộ</div>
+
+    <button class="btn-get" onclick="getLocation()">📍 Lấy vị trí hiện tại</button>
+    <div id="pos" style="margin: 6px 0; color: green; font-size:14px;"></div>
+
+    <input id="name" placeholder="Tên người báo (tùy chọn)">
+    <textarea id="msg" rows="3" placeholder="Mô tả tình huống cần hỗ trợ..."></textarea>
+
+    <button class="btn-main" onclick="addRequest()">🚑 Gửi yêu cầu</button>
+
+    
+</div>
+
+<!-- DANH SÁCH YÊU CẦU -->
+<div class="card">
+    <div class="title">📌 Danh sách yêu cầu</div>
+    <div id="list"></div>
+</div>
+
+<!-- MODAL XOÁ -->
+<div id="modal-bg" class="modal-bg">
+    <div class="modal">
+        <div style="font-size:18px; font-weight:bold;">Xác nhận xoá</div>
+        <p>Bạn đã hỗ trợ trường hợp này?<br>Xác nhận để xoá.</p>
+
+        <button id="modal-ok" style="background:#ff4b4b;color:white;">Xác nhận</button>
+        <button onclick="closeModal()" style="background:#ddd;">Huỷ</button>
+    </div>
+</div>
+
+<script>
+let lat = null, lng = null;
+let deleteId = null;
+
+// ====== DATA ======
+let requests = JSON.parse(localStorage.getItem("requests") || "[]");
+
+function save() {
+    localStorage.setItem("requests", JSON.stringify(requests));
+}
+
+// ====== LẤY VỊ TRÍ ======
+function getLocation() {
+    navigator.geolocation.getCurrentPosition(
+        pos => {
+            lat = pos.coords.latitude;
+            lng = pos.coords.longitude;
+            document.getElementById("pos").innerHTML =
+                "Vị trí: " + lat.toFixed(6) + ", " + lng.toFixed(6);
+        },
+        err => alert("Không lấy được vị trí!")
+    );
+}
+
+// ====== THÊM YÊU CẦU ======
+function addRequest() {
+    if (!lat || !lng) return alert("Bạn chưa lấy vị trí!");
+    const msg = document.getElementById("msg").value.trim();
+    if (!msg) return alert("Hãy nhập mô tả!");
+
+    const req = {
+        id: Date.now(),
+        name: document.getElementById("name").value.trim(),
+        msg,
+        lat,
+        lng,
+        time: new Date().toLocaleString()
+    };
+
+    requests.push(req);
+    save();
+    render();
+
+    document.getElementById("msg").value = "";
+}
+
+// ====== XEM MAP ======
+function viewOnMap(id) {
+    const r = requests.find(x => x.id === id);
+    window.open(`https://maps.google.com/?q=${r.lat},${r.lng}`, "_blank");
+}
+
+// ====== CHỈ ĐƯỜNG ======
+function goTo(id) {
+    const r = requests.find(x => x.id === id);
+    window.open(
+        `https://www.google.com/maps/dir/?api=1&destination=${r.lat},${r.lng}`,
+        "_blank"
+    );
+}
+
+// ===== MODAL XÓA =====
+function removeRequest(id) {
+    deleteId = id;
+    document.getElementById("modal-bg").style.display = "flex";
+}
+
+function closeModal() {
+    deleteId = null;
+    document.getElementById("modal-bg").style.display = "none";
+}
+
+document.getElementById("modal-ok").onclick = () => {
+    requests = requests.filter(x => x.id !== deleteId);
+    save();
+    render();
+    closeModal();
+};
+
+// ===== XÓA TẤT CẢ =====
+function clearData() {
+    if (confirm("Xoá toàn bộ dữ liệu?")) {
+        requests = [];
+        save();
+        render();
+    }
+}
+
+// ===== RENDER =====
+function render() {
+    let html = "";
+    requests.forEach(r => {
+        html += `
+        <div class="item">
+            <b>${r.name || "Người báo không tên"}</b><br>
+            <div>${r.msg}</div>
+
+            <div style="font-size:13px;color:#666;margin-top:4px;">
+                ⏱ ${r.time}<br>
+                📍 ${r.lat.toFixed(6)}, ${r.lng.toFixed(6)}
+            </div>
+
+            <div class="actions" style="margin-top:8px;display:flex;justify-content:space-between;">
+                <button class="btn-map" onclick="viewOnMap(${r.id})">🔎 Xem</button>
+                <button class="btn-nav" onclick="goTo(${r.id})">🧭 Chỉ đường</button>
+                <button class="btn-del" onclick="removeRequest(${r.id})">🗑</button>
+            </div>
+        </div>`;
+    });
+
+    document.getElementById("list").innerHTML = html;
+}
+
+// KHỞI TẠO
+render();
+</script>
+
+</body>
+</html>
